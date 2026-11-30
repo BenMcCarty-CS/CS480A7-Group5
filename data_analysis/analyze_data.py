@@ -45,7 +45,7 @@ def analyse_data(cleanedDataFileName: str, outputFileName: str):
 
 def main():
     print("Analyzing data...")   
-    analyse_data("data_analysis/clean_data/PR_Summary_Metrics.csv", "data_analysis/clean_data/analyzed_data.csv")
+    analyse_data("data_analysis/clean_data/PR_Summary_Metrics.csv", "data_analysis/statistical_analysis.csv")
     print("Finished Analyzing!")
 
 

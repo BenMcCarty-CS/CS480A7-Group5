@@ -1,0 +1,13 @@
+Data Examined,Spearman Correlation To Difficulty,P-Value of Correlation
+status,0.001,0.752
+lines_changed,0.451,0.000
+additions,0.464,0.000
+deletions,0.195,0.000
+time_spent_open_hours,0.390,0.000
+num_bot_comments,0.106,0.000
+num_comments,0.675,0.000
+num_commits,0.381,0.000
+commits_per_comment,-0.386,0.000
+changed_files,0.411,0.000
+deviation_from_average_time_spent_open,0.390,0.000
+deviation_from_average_commits_per_comments,-0.386,0.000
