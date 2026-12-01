@@ -75,6 +75,10 @@ def clean_data(PRs: str, commits: str, comments: str):
 
             labelsJSON = json.loads(row['labels']) if row['labels'] else []
             labels = [label['name'] for label in labelsJSON]
+            subsystems = 0
+            for label in labels:
+                if label[:4] == "area":
+                    subsystems += 1
             commentsList = commentsDict.get(prNum, [])
             commitsList = commitsDict.get(prNum, [])
             for commit in commitsList:
@@ -124,7 +128,8 @@ def clean_data(PRs: str, commits: str, comments: str):
                         "commits_per_comment": commitsPerComment,
                         "committer" : userName,
                         'changed_files': filesChanged,
-                        "review_rounds": review_rounds
+                        "review_rounds": review_rounds,
+                        "number_of_subsystems": subsystems
                     }
             
             totalPRs += 1
