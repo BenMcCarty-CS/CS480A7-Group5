@@ -56,6 +56,8 @@ def clean_data(PRs: str, commits: str, comments: str):
 
             userJSON = json.loads(row['user']) if row['user'] else []
             userName = userJSON["login"] if userJSON['login'] else "ANON"
+            if userName == "zephyrbot":
+                continue
             prNum = int(row['number'])
             print(f"Cleaning PR {prNum}...")
 
