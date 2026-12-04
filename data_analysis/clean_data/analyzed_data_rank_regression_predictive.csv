@@ -1,11 +1,8 @@
 Data Examined,Standardized Coefficient,P-Value,CI Low,CI High,VIF (collinearity check)
-additions,0.119,0.000,0.109,0.129,2.25
-deletions,0.045,0.000,0.038,0.051,1.26
-commits_before_first_review,-0.781,0.000,-0.792,-0.770,1.16
-changed_files,0.112,0.000,0.101,0.124,2.33
-number_of_subsystems,0.027,0.000,0.018,0.035,1.26
-prs_contributed_at_time_of_making,-0.020,0.004,-0.034,-0.006,1.08
+commits_before_first_review,-0.830,0.000,-0.842,-0.819,1.08
+number_of_subsystems,0.124,0.000,0.114,0.134,1.03
+prs_contributed_at_time_of_making,-0.020,0.030,-0.038,-0.002,1.06
 
-R squared,0.789
+R squared,0.746
 PRs used,54570
 Distinct contributors,3867
