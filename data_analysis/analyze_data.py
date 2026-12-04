@@ -1,14 +1,96 @@
+from typing import Counter
+
 import numpy as np
+import pandas as pd 
 import csv
 import math
 from scipy.stats import spearmanr
+import statsmodels.api as sm
+from scipy.stats import rankdata
+from statsmodels.stats.outliers_influence import variance_inflation_factor
+
+OUTCOME_COLUMN_NAME = "review_rounds"
+PREDICTORS = ["additions","deletions","time_spent_open_hours","num_bot_comments","num_comments","num_commits","changed_files","number_of_subsystems","contributor_pr_count"] #removed fields to avoid collinearity, for example removed lines changed since it correllates with additons and deletions
+
+def convert_to_standardized_ranks(column_values: pd.Series) -> pd.Series:
+    #Rank all the vlaues from 1st to nth, then we will rescale the ranks so that the mean is 0 STDdv is 1
+    ranks = rankdata(column_values)
+    standardized_ranks = (ranks - ranks.mean()) / ranks.std()
+    return pd.Series(standardized_ranks, index=column_values.index)
+
+def make_contributor_history(cleanedDataFileName: str):
+
+    counts = Counter()
+    with open(cleanedDataFileName, mode='r', encoding='utf-8') as f:
+        for row in csv.DictReader(f):
+            counts[row["committer"]] += 1
+
+    quartile1 = np.percentile(list(counts.values()), 25)
+
+    xpDict = {committer: 0 if n <= quartile1 else 1 for committer, n in counts.items()}
+
+    return xpDict, counts
+
+def analyse_data_rank_regression(cleanedDataFileName: str, outputFileName: str):
+   
+    pull_requests = pd.read_csv(cleanedDataFileName)
+    contributor_xp, contributor_prs_count = make_contributor_history(cleanedDataFileName)
+    pull_requests["contributor_pr_count"] = pull_requests["committer"].map(contributor_prs_count)
+
+    pull_requests = pull_requests.dropna(subset=PREDICTORS + [OUTCOME_COLUMN_NAME]).reset_index(drop=True) # dropping prs with any empty predictor values
+
+
+    predictor_values = pull_requests[PREDICTORS].apply(convert_to_standardized_ranks)
+    outcome_values = convert_to_standardized_ranks(pull_requests[OUTCOME_COLUMN_NAME])
+
+    predictor_matrix = sm.add_constant(predictor_values)
+
+    #each committer needs an ID number for the statmodel to work with them
+    committer_id_per_pr = pd.factorize(pull_requests["committer"])[0]
+
+    fitted_model = sm.OLS(outcome_values, predictor_matrix).fit(cov_type="cluster",cov_kwds={"groups": committer_id_per_pr})
+
+    confidence_intervals = fitted_model.conf_int()
+
+    with open(outputFileName, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["Data Examined",
+            "Standardized Coefficient",
+            "P-Value",
+            "CI Low",
+            "CI High",
+            "VIF (collinearity check)",
+        ])
+
+        for column_index, predictor_name in enumerate(PREDICTORS, start=1):
+            vif = variance_inflation_factor(predictor_matrix.values, column_index)
+            writer.writerow([
+                    predictor_name,
+                    f"{fitted_model.params[predictor_name]:.3f}",
+                    f"{fitted_model.pvalues[predictor_name]:.3f}",
+                    f"{confidence_intervals.loc[predictor_name, 0]:.3f}",
+                    f"{confidence_intervals.loc[predictor_name, 1]:.3f}",
+                    f"{vif:.2f}",
+                ])
+
+        writer.writerow([])
+        writer.writerow(["R squared", f"{fitted_model.rsquared:.3f}"])
+        writer.writerow(["PRs used", int(fitted_model.nobs)])
+        writer.writerow(["Distinct contributors", len(set(committer_id_per_pr))])
+
+
+    
+
+
 
 def analyse_data(cleanedDataFileName: str, outputFileName: str):
-
+    xpDict, counts = make_contributor_history(cleanedDataFileName)
     with open(cleanedDataFileName, mode='r', encoding='utf-8') as f:
         reader = csv.reader(f)
         next(reader)  # Uncomment to skip the header row
         data = np.array(list(reader))
+        
+        
     for i in range(len(data[:,1])):
         if data[i, 1] == "merged":
             data[i, 1] = 1
@@ -37,7 +119,7 @@ def analyse_data(cleanedDataFileName: str, outputFileName: str):
             row = [data_types[i], f"{correlation:.3f}", f"{pvalue:.3f}"]
             # Higher correlation means that the value has a strong influence on difficulty! Very neat.
             print(f"Correlation between {data_types[i]} and difficulty: {correlation}")
-            # Smaller p value (from what I recall below 0.05 is the standard) indicates that this correlation is almost certainly
+            # Smaller p value indicates that this correlation is almost certainly
             # not by chance and the two are associated. Can be a weak association though.
             print(f"P-value between {data_types[i]} and difficulty: {pvalue}")
             i += 1 
@@ -45,7 +127,7 @@ def analyse_data(cleanedDataFileName: str, outputFileName: str):
 
 def main():
     print("Analyzing data...")   
-    analyse_data("data_analysis/clean_data/PR_Summary_Metrics.csv", "data_analysis/clean_data/analyzed_data.csv")
+    analyse_data_rank_regression("data_analysis/clean_data/PR_Summary_Metrics.csv", "data_analysis/clean_data/analyzed_data_rank_regression.csv")
     print("Finished Analyzing!")
 
 
