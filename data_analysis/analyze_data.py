@@ -1,3 +1,4 @@
+import argparse
 from typing import Counter
 
 import numpy as np
@@ -10,7 +11,9 @@ from scipy.stats import rankdata
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 
 OUTCOME_COLUMN_NAME = "review_rounds"
-PREDICTORS = ["additions","deletions","time_spent_open_hours","num_bot_comments","num_comments","num_commits","changed_files","number_of_subsystems","contributor_pr_count"] #removed fields to avoid collinearity, for example removed lines changed since it correllates with additons and deletions
+PREDICTORS_FOR_PREDICTION = ["additions","deletions","commits_before_first_review","changed_files","number_of_subsystems","prs_contributed_at_time_of_making"] #removed fields to avoid collinearity, for example removed lines changed since it correllates with additons and deletions
+PREDICTORS_FOR_PURE_ASSOCIATION = ["additions","deletions","commits_before_first_review","changed_files","number_of_subsystems","prs_contributed_at_time_of_making", "num_comments", "num_commits", "num_bot_comments","time_spent_open_hours"]
+
 
 def convert_to_standardized_ranks(column_values: pd.Series) -> pd.Series:
     #Rank all the vlaues from 1st to nth, then we will rescale the ranks so that the mean is 0 STDdv is 1
@@ -31,7 +34,7 @@ def make_contributor_history(cleanedDataFileName: str):
 
     return xpDict, counts
 
-def analyse_data_rank_regression(cleanedDataFileName: str, outputFileName: str):
+def analyse_data_rank_regression(cleanedDataFileName: str, outputFileName: str, PREDICTORS: list):
    
     pull_requests = pd.read_csv(cleanedDataFileName)
     contributor_xp, contributor_prs_count = make_contributor_history(cleanedDataFileName)
@@ -125,12 +128,23 @@ def analyse_data(cleanedDataFileName: str, outputFileName: str):
             i += 1 
             writer.writerow(row)
 
-def main():
+def main(model_type):
     print("Analyzing data...")   
-    analyse_data_rank_regression("data_analysis/clean_data/PR_Summary_Metrics.csv", "data_analysis/clean_data/analyzed_data_rank_regression.csv")
+    if model_type == "predictive":
+        analyse_data_rank_regression("data_analysis/clean_data/PR_Summary_Metrics.csv", "data_analysis/clean_data/analyzed_data_rank_regression_predictive.csv", PREDICTORS_FOR_PREDICTION)
+    elif model_type == "pure_association":
+        analyse_data_rank_regression("data_analysis/clean_data/PR_Summary_Metrics.csv", "data_analysis/clean_data/analyzed_data_rank_regression_pure_association.csv", PREDICTORS_FOR_PURE_ASSOCIATION)
     print("Finished Analyzing!")
 
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Select the kind of model you want to run on the data.")
+
+    # Positional argument (required)
+    parser.add_argument("name", type=str, help="Either 'predictive' or 'pure_association' to select the type of model to run. \n'predictive' will only run with data that can be useful in predicting PR outcomes, 'pure_association' runs with data that both can and can't be used in predictions.")
+    args = parser.parse_args()
+    if(args.name != "predictive" and args.name != "pure_association"):
+        raise ValueError("Invalid argument. Please use either 'predictive' or 'pure_association'.")
+    
+    main(args.name)

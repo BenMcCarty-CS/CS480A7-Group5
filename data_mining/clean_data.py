@@ -38,6 +38,7 @@ def clean_data(PRs: str, commits: str, comments: str):
 
 
     prsDict = {}
+    prMakers = defaultdict(int)
     with open(PRs, mode='r', encoding='utf-8') as f:
         totalPRs = 0
         totalCommitsPerComment = 0
@@ -58,6 +59,8 @@ def clean_data(PRs: str, commits: str, comments: str):
             userName = userJSON["login"] if userJSON['login'] else "ANON"
             if userName == "zephyrbot":
                 continue
+            prMakers[userName] += 1
+            PRs_made_at_time = prMakers[userName]
             prNum = int(row['number'])
             print(f"Cleaning PR {prNum}...")
 
@@ -96,6 +99,7 @@ def clean_data(PRs: str, commits: str, comments: str):
             all_PR_interactions = sorted(all_PR_interactions, key=lambda x: datetime.fromisoformat(x["created_at"]))
             isOnCommitCycle = True
             botComments = 0
+            commits_before_first_review = 0
             # This just goes through our list of interactions chronologically and counts
             # How many times we switch from committing and reviewing. It approximates the amount of 
             # "review rounds" the PR went through.  
@@ -109,6 +113,8 @@ def clean_data(PRs: str, commits: str, comments: str):
                 elif "comment_type" not in interaction and isOnCommitCycle == False:
                     review_rounds += 1
                     isOnCommitCycle = True
+                elif review_rounds == 0:
+                    commits_before_first_review += 1
             numCommits = len(commitsList) if commitsList else (int(row['commits']) if row.get('commits') else 0)
             if(numComments == 0 or numCommits == 0):
                 continue
@@ -129,7 +135,9 @@ def clean_data(PRs: str, commits: str, comments: str):
                         "committer" : userName,
                         'changed_files': filesChanged,
                         "review_rounds": review_rounds,
-                        "number_of_subsystems": subsystems
+                        "number_of_subsystems": subsystems,
+                        "commits_before_first_review":commits_before_first_review,
+                        "prs_contributed_at_time_of_making": PRs_made_at_time
                     }
             
             totalPRs += 1
