@@ -153,6 +153,7 @@ def clean_data(PRs: str, commits: str, comments: str):
             # numComments counts submitted reviews from humans: bot reviews are left out. PRs without
             # any are dropped below, so every PR in the dataset received at least one human review.
             numComments = 0
+            feedbackRowsMissingCommitId = 0
             for comment in commentsList:
                 if comment["comment_type"] == "review":
                     if comment["state"] == "PENDING":
@@ -162,31 +163,29 @@ def clean_data(PRs: str, commits: str, comments: str):
                     if not is_bot(reviewer):
                         numComments += 1
             all_PR_interactions = commentsList + commitsList
-            review_rounds = 0
-            all_PR_interactions = sorted(all_PR_interactions, key=lambda x: datetime.fromisoformat(x["created_at"]))
-            isOnCommitCycle = True
+            reviewedCodeVersions = set()
             botComments = 0
-            # This just goes through our list of interactions chronologically and counts
-            # How many times we switch from committing and reviewing. It approximates the amount of 
-            # "review rounds" the PR went through.
-            # Comments by the PR's own author (replies, pings, self-reviews) are skipped: they aren't review
-            # feedback, so they shouldn't start a new round.
-            for interaction in all_PR_interactions:
-                if ("user" in interaction and interaction["user"] != None and interaction["user"] != "" and
-                    (json.loads(interaction["user"])["type"] == "Bot" or "[bot]" in json.loads(interaction["user"])["login"])):
-                    botComments += 1
-                elif ("comment_type" in interaction and interaction.get("user") and
-                      json.loads(interaction["user"]).get("login") == userName):
+            for comment in commentsList:
+                if comment.get("state") == "PENDING":
                     continue
-                elif "comment_type" in interaction and isOnCommitCycle == True:
-                    review_rounds += 1
-                    isOnCommitCycle = False
-                elif "comment_type" not in interaction and isOnCommitCycle == False:
-                    review_rounds += 1
-                    isOnCommitCycle = True
+                commenter = json.loads(comment["user"]) if comment.get("user") else {}
+                if is_bot(commenter):
+                    botComments += 1
+                    continue
+                if commenter.get("login") == userName:  # author replying on their own PR isn't feedback
+                    continue
+                if comment["comment_type"] == "issue_comment":  # plain discussion, tied to no code version
+                    continue
+                codeVersion = comment.get("original_commit_id") or comment.get("commit_id")
+                if codeVersion:
+                    reviewedCodeVersions.add(codeVersion)
+                else:
+                    feedbackRowsMissingCommitId += 1
+            review_rounds = len(reviewedCodeVersions)
+            
             commits_before_first_review, commits_before_first_review_source = count_commits_before_first_review(commentsList, commitsList, userName)
             numCommits = len(commitsList) if commitsList else (int(row['commits']) if row.get('commits') else 0)
-            if(numComments == 0 or numCommits == 0):
+            if(numComments == 0 or numCommits == 0 or review_rounds == 0):
                 continue
             commitsPerComment = round(numCommits / numComments, 3) if numComments > 0 else None
 
