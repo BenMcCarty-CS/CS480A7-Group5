@@ -11,8 +11,8 @@ from scipy.stats import rankdata
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 
 OUTCOME_COLUMN_NAME = "review_rounds"
-PREDICTORS_FOR_PREDICTION = ["commits_before_first_review","number_of_subsystems","prs_contributed_at_time_of_making", "additions", "deletions", "changed_files"] #removed fields to avoid collinearity, for example removed lines changed since it correllates with additons and deletions
-PREDICTORS_FOR_PURE_ASSOCIATION = ["additions","deletions","commits_before_first_review","changed_files","number_of_subsystems","prs_contributed_at_time_of_making", "num_comments", "num_commits", "num_bot_comments","time_spent_open_hours"]
+PREDICTORS_FOR_PREDICTION = ["commits_before_first_review","number_of_subsystems","prs_contributed_at_time_of_making", "additions", "deletions", "changed_files", "description_length_chars"] #removed fields to avoid collinearity, for example removed lines changed since it correllates with additons and deletions
+PREDICTORS_FOR_PURE_ASSOCIATION = ["additions","deletions","commits_before_first_review","changed_files","number_of_subsystems","prs_contributed_at_time_of_making", "num_comments", "num_commits", "num_bot_comments","time_spent_open_hours", "description_length_chars"]
 
 
 def convert_to_standardized_ranks(column_values: pd.Series) -> pd.Series:
@@ -99,7 +99,7 @@ def analyse_data(cleanedDataFileName: str, outputFileName: str):
             data[i, 1] = 1
         else:
             data[i, 1] = 0
-    review_rounds = data[:, -4].astype(int)
+    review_rounds = data[:, -4].astype(int) 
     # Gets rid of review rounds
     data = np.delete(data, -4, axis=1)
     # Gets rid of pr number

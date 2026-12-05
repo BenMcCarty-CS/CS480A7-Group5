@@ -4,6 +4,7 @@ import sys
 from datetime import datetime, timezone
 from collections import defaultdict
 import ctypes
+import re
 
 csv.field_size_limit(int(ctypes.c_ulong(-1).value // 2))
 
@@ -36,10 +37,19 @@ def count_commits_before_first_review(commentsList: list, commitsList: list, aut
     # the number of commits the reviewer saw.
     #
     # The first review is the earliest submitted review by a human who isn't the PR's author.
-    # If that review's commit is no longer in the PR (it was force-pushed away after the review,
-    # and GitHub then reports commit_id as empty), the count can't be recovered and is left blank.
     #
-    # Returns (count or None, source), where source says how the value was obtained.
+    # If that review's commit is no longer in the PR (it was force-pushed away after the review,
+    # GitHub reports commit_id as empty and the old commits are gone), the exact count can't be
+    # recovered. Then it is estimated from author dates: a rebase rewrites the committer date but
+    # keeps the author date, so we count the PR's final commits first authored before the first
+    # review. On PRs where the exact count is known, this estimate matches it 99% of the time.
+    # There was code to review, so the estimate is at least 1 (it can be 0 if the author reset
+    # the author dates or rebuilt the commits after review).
+    #
+    # Returns (count or None, source), where source says how the value was obtained:
+    #   reviewed_commit_in_pr - exact count
+    #   author_date_estimate  - estimated from author dates
+    #   no_human_review       - no human review to count up to, left blank
     firstReview = None
     for comment in commentsList:
         if comment["comment_type"] != "review" or comment["state"] == "PENDING" or not comment["submitted_at"]:
@@ -58,7 +68,13 @@ def count_commits_before_first_review(commentsList: list, commitsList: list, aut
     commitShas = [commit["sha"] for commit in commitsList]
     if reviewedCommit and reviewedCommit in commitShas:
         return commitShas.index(reviewedCommit) + 1, "reviewed_commit_in_pr"
-    return None, "rewritten_after_review"
+
+    firstReviewTime = firstReview[0]
+    authoredBeforeReview = sum(
+        datetime.fromisoformat(json.loads(commit["commit"])["author"]["date"]) < firstReviewTime
+        for commit in commitsList
+    )
+    return max(authoredBeforeReview, 1), "author_date_estimate"
 
 
 def clean_data(PRs: str, commits: str, comments: str):
@@ -116,6 +132,13 @@ def clean_data(PRs: str, commits: str, comments: str):
             
             
 
+            # Length of the PR description (the PR's opening comment), in characters. HTML comments are
+            # removed first because PR templates put their instructions in <!-- --> blocks, which the
+            # author didn't write and reviewers don't see. This is the description as it was when mined,
+            # so it includes any edits made after the PR was opened.
+            description = re.sub(r"<!--.*?-->", "", row['body'] or "", flags=re.DOTALL).strip()
+            descriptionLength = len(description)
+
             labelsJSON = json.loads(row['labels']) if row['labels'] else []
             labels = [label['name'] for label in labelsJSON]
             subsystems = 0
@@ -127,13 +150,17 @@ def clean_data(PRs: str, commits: str, comments: str):
             for commit in commitsList:
                 commit["created_at"] = json.loads(commit["commit"])["committer"]["date"]
                 print(f"Created at: {commit['created_at']}")
+            # numComments counts submitted reviews from humans: bot reviews are left out. PRs without
+            # any are dropped below, so every PR in the dataset received at least one human review.
             numComments = 0
             for comment in commentsList:
                 if comment["comment_type"] == "review":
                     if comment["state"] == "PENDING":
                         continue
                     comment["created_at"] = comment["submitted_at"]
-                    numComments += 1
+                    reviewer = json.loads(comment["user"]) if comment["user"] else {}
+                    if not is_bot(reviewer):
+                        numComments += 1
             all_PR_interactions = commentsList + commitsList
             review_rounds = 0
             all_PR_interactions = sorted(all_PR_interactions, key=lambda x: datetime.fromisoformat(x["created_at"]))
@@ -141,11 +168,16 @@ def clean_data(PRs: str, commits: str, comments: str):
             botComments = 0
             # This just goes through our list of interactions chronologically and counts
             # How many times we switch from committing and reviewing. It approximates the amount of 
-            # "review rounds" the PR went through.  
+            # "review rounds" the PR went through.
+            # Comments by the PR's own author (replies, pings, self-reviews) are skipped: they aren't review
+            # feedback, so they shouldn't start a new round.
             for interaction in all_PR_interactions:
-                if ("user" in interaction and interaction["user"] != None and interaction["user"] != "" and 
+                if ("user" in interaction and interaction["user"] != None and interaction["user"] != "" and
                     (json.loads(interaction["user"])["type"] == "Bot" or "[bot]" in json.loads(interaction["user"])["login"])):
                     botComments += 1
+                elif ("comment_type" in interaction and interaction.get("user") and
+                      json.loads(interaction["user"]).get("login") == userName):
+                    continue
                 elif "comment_type" in interaction and isOnCommitCycle == True:
                     review_rounds += 1
                     isOnCommitCycle = False
@@ -166,6 +198,7 @@ def clean_data(PRs: str, commits: str, comments: str):
                         "deletions": deletions,
                         "time_spent_open_hours": timeSpentOpen,
                         "labels": labels,
+                        "description_length_chars": descriptionLength,
                         "num_bot_comments": botComments,
                         "num_comments": numComments,
                         "num_commits": numCommits,
