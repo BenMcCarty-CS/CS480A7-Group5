@@ -20,7 +20,9 @@ CLEAN_DATA_DIR = os.path.join(PROJECT_DIR, "data_analysis", "clean_data")
 
 RAW_CSVS = ["PRs.csv", "Comments.csv", "Commits.csv"]
 SUMMARY_CSV = "PR_Summary_Metrics.csv"
-ANALYSIS_MODELS = ["predictive", "pure_association"]
+ANALYSIS_MODELS = ["descriptive", "predictive", "pure_association"]
+ANALYSIS_OUTPUTS = ["descriptive_statistics.csv", "analyzed_data_rank_regression_predictive.csv",
+                    "analyzed_data_rank_regression_pure_association.csv"]
 
 
 def run_script(script, *args):
@@ -85,8 +87,8 @@ def main():
 
     print("\nDone! Results are in data_analysis/clean_data/:")
     print(f"  {SUMMARY_CSV}")
-    for model in ANALYSIS_MODELS:
-        print(f"  analyzed_data_rank_regression_{model}.csv")
+    for output in ANALYSIS_OUTPUTS:
+        print(f"  {output}")
 
 
 if __name__ == "__main__":

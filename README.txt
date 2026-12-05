@@ -6,6 +6,7 @@ Required packages:
 - pandas
 - scipy
 - statsmodels
+- pyyaml (validation only)
 
 Mining also requires a GitHub personal access token. Create a file named .env in this folder containing:
     GITHUB_TOKEN=<your token>
@@ -16,6 +17,11 @@ then you can run from this folder using:
 
 if you want to remine data use:
     python run.py --remine
+
+To validate the derived measures against GitHub's timeline API (needs the same .env token), run:
+    python validation/validate.py
+It checks the 30 PRs in validation/validation_sample.csv and writes validation/validation_results.csv
+and validation/bot_accounts.csv.
 
 Our important checkpoints are a bit more special because they aren't marked by new unique files, but rather, mostly updates to our clean_data.py to add more metrics.
 

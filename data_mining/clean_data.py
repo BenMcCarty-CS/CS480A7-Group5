@@ -25,7 +25,9 @@ def writeCSV(outputFileName, rows):
 
 
 def is_bot(userJSON: dict) -> bool:
-    return userJSON.get("type") == "Bot" or "[bot]" in userJSON.get("login", "")
+    # zephyrbot is Zephyr's automation account but GitHub lists it as a regular user, so it is named here.
+    login = userJSON.get("login", "")
+    return userJSON.get("type") == "Bot" or "[bot]" in login or login == "zephyrbot"
 
 
 def count_commits_before_first_review(commentsList: list, commitsList: list, authorName: str):
@@ -113,7 +115,9 @@ def clean_data(PRs: str, commits: str, comments: str):
 
             userJSON = json.loads(row['user']) if row['user'] else []
             userName = userJSON["login"] if userJSON['login'] else "ANON"
-            if userName == "zephyrbot":
+            # PRs opened by bots (github-actions[bot], dependabot[bot], zephyrbot, ...) are left out:
+            # they aren't human contributions, so they don't get the kind of review effort we study.
+            if is_bot(userJSON):
                 continue
             prMakers[userName] += 1
             PRs_made_at_time = prMakers[userName]

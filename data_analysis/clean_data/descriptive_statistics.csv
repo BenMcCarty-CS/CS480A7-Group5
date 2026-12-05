@@ -1,0 +1,11 @@
+Variable,Median,25th percentile,75th percentile
+Review rounds (outcome),1,1,2
+Additions,16,3,83
+Deletions,3,1,16
+Changed files,2,1,6
+Subsystems affected,1,1,2
+Prior PRs by author,46,9,183
+Commits before first review,1,1,2
+Description length (characters),220,118,424
+
+PRs used,53359

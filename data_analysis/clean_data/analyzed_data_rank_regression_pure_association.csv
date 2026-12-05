@@ -1,16 +1,16 @@
 Data Examined,Standardized Coefficient,P-Value,CI Low,CI High,VIF (collinearity check)
-additions,0.084,0.000,0.071,0.096,2.53
-deletions,0.012,0.002,0.004,0.020,1.30
-commits_before_first_review,-0.142,0.000,-0.161,-0.123,4.23
-changed_files,0.004,0.466,-0.007,0.016,2.61
-number_of_subsystems,-0.011,0.033,-0.020,-0.001,1.30
-prs_contributed_at_time_of_making,-0.092,0.000,-0.109,-0.074,1.10
-num_comments,0.551,0.000,0.541,0.560,1.43
-num_commits,0.216,0.000,0.196,0.236,5.15
-num_bot_comments,-0.006,0.213,-0.016,0.004,1.12
-time_spent_open_hours,0.106,0.000,0.092,0.120,1.45
-description_length_chars,0.000,0.964,-0.009,0.010,1.07
+additions,0.186,0.000,0.173,0.199,2.55
+deletions,-0.021,0.000,-0.030,-0.012,1.30
+commits_before_first_review,-0.145,0.000,-0.160,-0.129,4.21
+changed_files,-0.033,0.000,-0.044,-0.023,2.62
+number_of_subsystems,0.026,0.000,0.018,0.033,1.30
+prs_contributed_at_time_of_making,-0.065,0.000,-0.074,-0.056,1.10
+num_comments,0.620,0.000,0.605,0.635,1.45
+num_commits,0.212,0.000,0.193,0.230,5.14
+num_bot_comments,0.001,0.877,-0.007,0.008,1.13
+time_spent_open_hours,0.072,0.000,0.063,0.082,1.47
+description_length_chars,0.012,0.002,0.005,0.020,1.07
 
-R squared,0.527
-PRs used,54411
-Distinct contributors,3851
+R squared,0.672
+PRs used,53359
+Distinct contributors,3831

@@ -1,0 +1,31 @@
+pr_number,derived_review_rounds,reference_review_rounds,derived_human_reviews,reference_human_reviews,derived_bot_items,reference_bot_items,derived_subsystems,reference_subsystems,area_labels_on_pr,area_labels_from_maintainers,derived_commits_before_first_review,commits_before_first_review_source,reference_commits_before_first_review
+39434,1,1,3,3,0,0,2,1,area: API; area: Shell,area: Shell,1,reviewed_commit_in_pr,1.0
+43073,22,15,81,27,0,0,7,3,area: API; area: Boards; area: Devicetree; area: Devicetree Binding; area: Documentation; area: Tests; area: UART,area: Devicetree; area: Documentation; area: UART,1,author_date_estimate,
+44960,1,1,3,3,0,0,1,1,area: Shell,area: Shell,1,reviewed_commit_in_pr,1.0
+47348,1,1,4,3,0,0,1,1,area: Sensors,area: Sensors,1,reviewed_commit_in_pr,1.0
+53482,2,2,6,5,0,0,1,1,area: Bluetooth,area: Bluetooth,1,author_date_estimate,
+55744,2,2,14,7,0,0,1,1,area: SPI,area: SPI,1,author_date_estimate,
+57593,1,2,3,3,2,2,0,0,,,1,author_date_estimate,
+61147,2,2,19,7,0,0,1,1,area: Networking,area: Networking,1,author_date_estimate,
+64155,1,1,2,2,0,0,1,1,area: llext,area: Linkable Loadable Extensions,1,reviewed_commit_in_pr,1.0
+65793,1,1,2,2,0,0,3,3,area: Networking; area: Samples; area: Sockets,area: Networking; area: Samples; area: Sockets,1,reviewed_commit_in_pr,1.0
+68044,2,3,6,5,0,0,2,2,area: Devicetree Binding; area: Watchdog,area: Devicetree Binding; area: Watchdog,1,author_date_estimate,
+71143,1,1,2,1,0,0,1,1,area: ADC,area: ADC,1,reviewed_commit_in_pr,1.0
+73124,1,1,4,3,2,2,1,0,area: Sensor Subsystem,,1,reviewed_commit_in_pr,1.0
+75732,1,1,3,3,0,0,1,1,area: mcumgr,area: mcumgr,1,reviewed_commit_in_pr,1.0
+77973,7,7,40,13,2,2,3,3,area: ARM; area: Architectures; area: USB,area: ARM; area: Architectures; area: USB,2,author_date_estimate,
+78300,1,1,2,2,0,0,2,2,area: Devicetree; area: File System,area: Devicetree; area: File System,1,reviewed_commit_in_pr,1.0
+83230,1,1,4,4,0,0,1,1,area: LWM2M,area: LWM2M,1,reviewed_commit_in_pr,1.0
+83633,3,4,8,6,0,0,2,2,area: Networking; area: OpenThread,area: Networking; area: OpenThread,1,author_date_estimate,
+91169,3,2,4,4,2,2,2,2,area: Samples; area: TF-M,area: Samples; area: TF-M,3,author_date_estimate,
+93227,4,8,13,9,2,2,4,4,area: I2C; area: RTIO; area: Samples; area: Sensors,area: I2C; area: RTIO; area: Samples; area: Sensors,1,author_date_estimate,
+93809,5,5,16,11,2,2,3,3,area: Build System; area: MCUBoot; area: Sysbuild,area: Build System; area: MCUBoot; area: Sysbuild,1,author_date_estimate,
+99105,2,2,3,3,1,1,1,1,area: Security,area: Security,1,reviewed_commit_in_pr,1.0
+99685,2,2,6,4,1,1,2,2,area: Tests; area: USB,area: Tests; area: USB,1,reviewed_commit_in_pr,1.0
+106279,1,1,1,1,3,3,1,1,area: Video,area: Video,1,reviewed_commit_in_pr,1.0
+107695,1,3,8,8,2,2,1,1,area: Audio,area: Audio,2,author_date_estimate,
+113511,3,3,6,5,1,1,1,1,area: Devicetree Binding,area: Devicetree Binding,1,author_date_estimate,1.0
+115914,1,1,5,5,1,1,1,1,area: Boards/SoCs,area: Boards/SoCs,1,reviewed_commit_in_pr,1.0
+116340,1,1,2,2,2,2,2,1,area: CRC; area: Documentation,area: CRC,1,reviewed_commit_in_pr,1.0
+118225,1,1,2,2,0,0,1,1,area: Flash,area: Flash,1,reviewed_commit_in_pr,1.0
+120229,1,1,4,4,0,0,1,1,area: Boards/SoCs,area: Boards/SoCs,1,reviewed_commit_in_pr,1.0
