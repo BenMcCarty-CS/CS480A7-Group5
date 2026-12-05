@@ -11,7 +11,7 @@ from scipy.stats import rankdata
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 
 OUTCOME_COLUMN_NAME = "review_rounds"
-PREDICTORS_FOR_PREDICTION = ["commits_before_first_review","number_of_subsystems","prs_contributed_at_time_of_making"] #removed fields to avoid collinearity, for example removed lines changed since it correllates with additons and deletions
+PREDICTORS_FOR_PREDICTION = ["commits_before_first_review","number_of_subsystems","prs_contributed_at_time_of_making", "additions", "deletions", "changed_files"] #removed fields to avoid collinearity, for example removed lines changed since it correllates with additons and deletions
 PREDICTORS_FOR_PURE_ASSOCIATION = ["additions","deletions","commits_before_first_review","changed_files","number_of_subsystems","prs_contributed_at_time_of_making", "num_comments", "num_commits", "num_bot_comments","time_spent_open_hours"]
 
 

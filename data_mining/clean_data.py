@@ -23,6 +23,44 @@ def writeCSV(outputFileName, rows):
 
 
 
+def is_bot(userJSON: dict) -> bool:
+    return userJSON.get("type") == "Bot" or "[bot]" in userJSON.get("login", "")
+
+
+def count_commits_before_first_review(commentsList: list, commitsList: list, authorName: str):
+    # Commit dates can't be used to tell which commits came before the first review: a force-push
+    # rewrites every commit's committer date to the time of the push, so after a rebase every commit
+    # looks like it came after the review. Instead we use the commit the first review was left on.
+    # Each review records commit_id, the PR's head commit at the moment the review was submitted,
+    # and the commits list is in PR order (oldest first), so the head's position in that list is
+    # the number of commits the reviewer saw.
+    #
+    # The first review is the earliest submitted review by a human who isn't the PR's author.
+    # If that review's commit is no longer in the PR (it was force-pushed away after the review,
+    # and GitHub then reports commit_id as empty), the count can't be recovered and is left blank.
+    #
+    # Returns (count or None, source), where source says how the value was obtained.
+    firstReview = None
+    for comment in commentsList:
+        if comment["comment_type"] != "review" or comment["state"] == "PENDING" or not comment["submitted_at"]:
+            continue
+        reviewer = json.loads(comment["user"]) if comment["user"] else {}
+        if is_bot(reviewer) or reviewer.get("login") == authorName:
+            continue
+        submittedAt = datetime.fromisoformat(comment["submitted_at"])
+        if firstReview is None or submittedAt < firstReview[0]:
+            firstReview = (submittedAt, comment["commit_id"])
+
+    if firstReview is None:
+        return None, "no_human_review"
+
+    reviewedCommit = firstReview[1]
+    commitShas = [commit["sha"] for commit in commitsList]
+    if reviewedCommit and reviewedCommit in commitShas:
+        return commitShas.index(reviewedCommit) + 1, "reviewed_commit_in_pr"
+    return None, "rewritten_after_review"
+
+
 def clean_data(PRs: str, commits: str, comments: str):
 
 
@@ -43,7 +81,9 @@ def clean_data(PRs: str, commits: str, comments: str):
         totalPRs = 0
         totalCommitsPerComment = 0
         totalTimeOpen = 0
-        for row in csv.DictReader(f):
+        # prs_contributed_at_time_of_making is a running count, so PRs must be processed oldest first.
+        # Sorting here keeps that true no matter what order PRs.csv was written in.
+        for row in sorted(csv.DictReader(f), key=lambda pr: pr["created_at"]):
             if row['state'].strip().lower() == 'open':
                  continue
             
@@ -99,7 +139,6 @@ def clean_data(PRs: str, commits: str, comments: str):
             all_PR_interactions = sorted(all_PR_interactions, key=lambda x: datetime.fromisoformat(x["created_at"]))
             isOnCommitCycle = True
             botComments = 0
-            commits_before_first_review = 0
             # This just goes through our list of interactions chronologically and counts
             # How many times we switch from committing and reviewing. It approximates the amount of 
             # "review rounds" the PR went through.  
@@ -113,8 +152,7 @@ def clean_data(PRs: str, commits: str, comments: str):
                 elif "comment_type" not in interaction and isOnCommitCycle == False:
                     review_rounds += 1
                     isOnCommitCycle = True
-                elif review_rounds == 0:
-                    commits_before_first_review += 1
+            commits_before_first_review, commits_before_first_review_source = count_commits_before_first_review(commentsList, commitsList, userName)
             numCommits = len(commitsList) if commitsList else (int(row['commits']) if row.get('commits') else 0)
             if(numComments == 0 or numCommits == 0):
                 continue
@@ -137,6 +175,7 @@ def clean_data(PRs: str, commits: str, comments: str):
                         "review_rounds": review_rounds,
                         "number_of_subsystems": subsystems,
                         "commits_before_first_review":commits_before_first_review,
+                        "commits_before_first_review_source": commits_before_first_review_source,
                         "prs_contributed_at_time_of_making": PRs_made_at_time
                     }
             
@@ -164,7 +203,7 @@ def clean_data(PRs: str, commits: str, comments: str):
 
 def main():
     print("Cleaning data...")   
-    clean_data("PRs.csv", "Commits.csv", "Comments.csv")
+    clean_data("raw_data/PRs.csv", "raw_data/Commits.csv", "raw_data/Comments.csv")
     print("Finished cleaning!")
 
 
